@@ -44,7 +44,16 @@ static const NSUInteger kMaxQueuedEvents = 200;
 - (void)setDebug:(BOOL)value { [_defaults setBool:value forKey:kDebug]; }
 
 - (NSDictionary *)pendingOpen { return [_defaults dictionaryForKey:kPendingOpen]; }
-- (void)setPendingOpen:(NSDictionary *)value { [self setOrRemove:value forKey:kPendingOpen]; }
+/**
+ * The payload carries NSNull for an absent image or deeplink. NSUserDefaults
+ * takes property-list types only and throws on anything else, which would crash
+ * the app on every tap that cold-starts it. Absent keys reach JS as undefined.
+ */
+- (void)setPendingOpen:(NSDictionary *)value {
+  NSMutableDictionary *storable = [value mutableCopy];
+  [storable removeObjectsForKeys:[value allKeysForObject:NSNull.null]];
+  [self setOrRemove:storable forKey:kPendingOpen];
+}
 
 - (void)clearCredentials {
   [_defaults removeObjectForKey:kDeviceId];
